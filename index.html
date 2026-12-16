@@ -7,7 +7,6 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%F0%9F%83%8F%3C/text%3E%3C/svg%3E">
 <style>html{-webkit-text-size-adjust:100%}img{max-width:100%}[hidden]{display:none!important}</style>
 </head>
-<body>
 <title>حاسبة التريكس</title>
 <meta name="claude:search" content="حاسبة نقاط ملونة للعبة الورق تريكس (Trix / Trex) بنوعيها: تريكس كومبلكس والسيسي (Complex CC). تختار لعب فردي لأربعة لاعبين أو شراكة بين فريقين، وتدخل كل يد: ملك الكبة والبنات والدبل والديناري واللطوش (تتوزع تلقائيًا) أو ترتيب التريكس. لكل لاعب لون، وبآخر اللعبة يطلع تاج كبير للفايز وحمار للخسران.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -295,7 +294,7 @@ function renderGame(){
 }
 
 function credit(){return `<div class="credit"><span class="cn a">S<br>♥</span><span class="cn b">S<br>♥</span><small>© جميع الحقوق محفوظة للمعلّم</small><strong>سومر الغرايبة</strong><p>إذا ربحت: الفضل لسومر 👑<br>إذا خسرت: الحق عالورق مش عالحاسبة 🫏</p><div class="fine">ممنوع النسخ، ممنوع الغش، وممنوع تشيل اللطوش من عند غيرك وتحطها عند حدا ثاني ✋</div></div>`}
-function render(){S?renderGame():renderSetup()}
+function render(){S?renderGame():renderSetup();try{S&&D?localStorage.setItem(KEY+'-d',JSON.stringify(D)):localStorage.removeItem(KEY+'-d')}catch(x){}}
 
 app.addEventListener('input',ev=>{
   const el=ev.target,k=el.dataset.in;if(!k)return;
@@ -341,7 +340,7 @@ function start(data){
   S=data&&data.S!==undefined?data.S:null;
   if(!S){try{S=JSON.parse(localStorage.getItem(KEY))}catch(x){S=null}}
   if(S&&!Array.isArray(S.hands))S=null;
-  if(S){if(data&&data.D&&data.D.cx&&data.D.cx.touch)D=data.D;else newDraft()}
+  if(S){let d=data&&data.D;if(!d){try{d=JSON.parse(localStorage.getItem(KEY+'-d'))}catch(x){}}if(d&&d.cx&&d.cx.touch&&d.cx.dia.length===(S.mode==='team'?2:4))D=d;else newDraft()}
   render();
 }
 window.claude?.hot?.snapshot?.(()=>({S,D}));
