@@ -9,7 +9,7 @@
 </head>
 <body>
 <title>حاسبة التريكس</title>
-<meta name="claude:search" content="حاسبة نقاط ملونة للعبة الورق تريكس (Trix / Trex) بنوعيها: تريكس كومبلكس والسيسي (Complex CC). تختار لعب فردي لأربعة لاعبين أو شراكة بين فريقين، وتدخل كل يد: ملك الكبة والبنات والدبل والديناري واللطوش (تتوزع تلقائيًا) أو ترتيب التريكس. لكل لاعب لون، وبآخر اللعبة يطلع تاج كبير للفايز وحمار للخسران.">
+<meta name="claude:search" content="حاسبة نقاط ملونة للعبة الورق تريكس (Trix / Trex) بنوعيها: تريكس كومبلكس والسيسي (Complex CC). تختار لعب فردي لأربعة لاعبين أو شراكة بين فريقين، وتدخل كل يد: ملك الكبة والبنات والدبل والديناري واللطوش (تتوزع تلقائيًا) أو ترتيب التريكس، وتعدّل أي يد قديمة. بتبين مين صاحب المملكة، وفيها أصوات واهتزاز. لكل لاعب لون، وبآخر اللعبة يطلع تاج كبير للفايز وحمار للخسران.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lalezar&family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
@@ -56,7 +56,8 @@ input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--chip)
 .sc .tot{font-family:Lalezar,sans-serif;font-size:clamp(30px,8vw,46px);line-height:1.15;direction:ltr;padding-top:6px}
 .sc .last{font-size:13px;color:var(--mute);direction:ltr;padding-bottom:8px}
 .sc.lead{box-shadow:0 8px 0 #0003,0 0 0 4px var(--gold)}
-.sc .crown{position:absolute;top:0;inset-inline-end:2px;font-size:22px}
+.sc .crown{position:absolute;top:4px;inset-inline-end:3px;font-size:18px}
+.sc .nm{padding-inline:22px}
 @media(prefers-reduced-motion:no-preference){.bump .tot{animation:bump .6s}}
 @keyframes bump{30%{transform:scale(1.25)}}
 .neg{color:var(--red)}
@@ -130,6 +131,17 @@ td button.on{--pc:var(--red)}
 .credit .fine{font-size:13px;color:var(--mute);font-weight:400;margin-top:10px}
 @media(prefers-reduced-motion:no-preference){.credit{transition:rotate .3s}.credit:hover{rotate:1deg}}
 .treat{margin:14px 0 0;font-weight:700;color:#6b4a00}
+.top{position:relative}
+.snd{position:absolute;bottom:-6px;left:4px;width:44px;height:44px;border-radius:50%;padding:0;background:#00000040;color:#fff;font-size:20px;z-index:2;border:2px solid #ffffff55}
+.own{display:flex;align-items:center;gap:10px;background:#fff;border-radius:16px;padding:10px 14px;margin-bottom:12px;box-shadow:0 6px 0 #0003;border-inline-start:8px solid var(--pc)}
+.own .oc{font-size:30px;line-height:1}
+.own b{color:var(--pc);font-size:18px}
+.own small{display:block;color:var(--mute);font-size:14px}
+.editing{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#fff3cd;color:#6b4a00;border-radius:14px;padding:6px 6px 6px 12px;padding-inline-start:12px;margin-bottom:10px;font-weight:700}
+.editing button{min-height:40px;background:#fff}
+tr.hl td{background:#fff3cd}
+small.ow{display:block;font-size:12px;color:var(--mute)}
+.sn{display:block;font-family:Lalezar,sans-serif;font-size:clamp(30px,8vw,42px);color:#8a5a2b;line-height:1;margin:-4px 0 6px}
 .foot{display:flex;gap:8px;flex-wrap:wrap}
 .foot button{flex:1}
 .note{font-size:14px;color:var(--mute);margin:8px 0 0}
@@ -171,7 +183,25 @@ const plan=()=>S.kingdoms*(S.type==='tc'?2:1);
 const totals=()=>{const t=Array(N()).fill(0);S.hands.forEach(h=>h.d.forEach((v,i)=>t[i]+=v));return t};
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function newDraft(){const n=N();D={cx:{king:{t:-1,d:-1},q:QUEENS.map(()=>({t:-1,d:-1})),dia:Array(n).fill(0),lt:Array(n).fill(0),touch:{dia:[],lt:[]},auto:{dia:-1,lt:-1}},tx:{order:[]}}}
-function freshSetup(){setup={mode:'solo',type:'sisi',kingdoms:4,names:['','','',''],teams:['','']}}
+function freshSetup(){setup={mode:'solo',type:'sisi',kingdoms:4,owner:0,names:['','','',''],teams:['','']}}
+const per=()=>S.type==='tc'?2:1;
+const ownerOf=k=>((S.owner||0)+k)%N();
+const clone=o=>JSON.parse(JSON.stringify(o));
+
+// sounds + vibration (made in the browser, no files)
+let AC=null,SND=true;try{SND=localStorage.getItem(KEY+'-snd')!=='0'}catch(x){}
+function ac(){if(!AC){const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;AC=new A()}if(AC.state==='suspended')AC.resume();return AC}
+function tone(f,t0,dur,type,vol,f2){const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+t0;o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol||.2,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+dur+.03)}
+function swish(t0,dur,vol){const a=ac();if(!a)return;const b=a.createBuffer(1,Math.floor(a.sampleRate*dur),a.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length);const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();f.type='bandpass';f.frequency.value=2600;g.gain.value=vol;s.buffer=b;s.connect(f);f.connect(g);g.connect(a.destination);s.start(a.currentTime+t0)}
+const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(x){}};
+const SFX={
+  tap(){swish(0,.05,.5);buzz(10)},
+  save(){[0,.05,.1,.15,.2].forEach(t=>swish(t,.06,.6));tone(660,.28,.12,'triangle',.18);tone(990,.36,.2,'triangle',.18);buzz([25,40,25])},
+  oops(){tone(300,0,.35,'sawtooth',.1,120);buzz(80)},
+  win(){[523,659,784,1047,1319].forEach((f,i)=>tone(f,i*.12,.35,'triangle',.2));buzz([60,40,60,40,220])},
+  donkey(){[0,.6].forEach(t=>{tone(950,t,.22,'sawtooth',.13,1250);tone(1250,t+.08,.12,'square',.05,900);tone(430,t+.25,.3,'sawtooth',.16,280)});buzz([120,80,120,80,120])}
+};
+function sfx(n){if(SND)try{SFX[n]()}catch(x){}}
 
 function expectedKind(){
   if(S.type==='sisi')return 'cx';
@@ -214,7 +244,7 @@ function fan(){
   const c=(x,rot,l,s,red)=>`<g transform="translate(${x} 84) rotate(${rot})"><g><rect x="-22" y="-70" width="44" height="64" rx="7" fill="#fff" stroke="#0002"/><text x="-16" y="-51" font-size="15" font-weight="700" fill="${red?'#e0313b':'#1d1b22'}" font-family="sans-serif">${l}</text><text x="0" y="-22" text-anchor="middle" font-size="25" fill="${red?'#e0313b':'#1d1b22'}">${s}</text></g></g>`;
   return `<svg class="fan" viewBox="-26 -10 176 104" aria-hidden="true">${c(36,-24,'Q','♠',0)}${c(56,-8,'K','♥',1)}${c(76,8,'Q','♦',1)}${c(96,24,'7','♣',0)}</svg>`;
 }
-function head(sub){return `<div class="top"><div><h1>حاسبة التريكس</h1><div class="by">من اختراع <b>سومر الغرايبة</b> 😎</div><p>${sub}</p></div>${fan()}</div>`}
+function head(sub){return `<div class="top"><button class="snd" data-act="snd" aria-label="الصوت والاهتزاز">${SND?'🔊':'🔇'}</button><div><h1>حاسبة التريكس</h1><div class="by">من اختراع <b>سومر الغرايبة</b> 😎</div><p>${sub}</p></div>${fan()}</div>`}
 
 function renderSetup(){
   const s=setup,team=s.mode==='team';
@@ -227,8 +257,10 @@ function renderSetup(){
   <div class="seg">${Object.entries(TYPES).map(([k,t])=>`<button data-act="type" data-v="${k}" class="${s.type===k?'on':''}">${t.name}<small>${t.sub}</small></button>`).join('')}</div>
   <label class="f">عدد الممالك</label>
   <div class="seg">${[1,2,4].map(k=>`<button data-act="kd" data-v="${k}" class="${s.kingdoms===k?'on':''}">${k}${k===4?' (كاملة)':''}</button>`).join('')}</div>
-  <label class="f">${team?'اسم الفريقين':'أسماء اللاعبين (بترتيب القعدة)'}</label>
+  <label class="f">${team?'اسم الفريقين':'أسماء اللاعبين (بترتيب الدور)'}</label>
   <div class="names">${nm}</div>
+  <label class="f">${team?'أي فريق بيبدأ أول مملكة؟':'مين بيبدأ أول مملكة؟'} <small style="font-weight:400;color:var(--mute)">(اللي معه سبعة الكبة ♥)</small></label>
+  <div class="chips" style="--n:${team?2:4}">${(team?s.teams:s.names).map((v,i)=>`<button style="--pc:${(team?C2:C4)[i]}" data-act="own" data-e="${i}" class="${s.owner===i?'on':''}">${esc(v.trim()||(team?'الفريق '+(i?'الثاني':'الأول'):'اللاعب '+(i+1)))}</button>`).join('')}</div>
   <p class="note">${s.type==='tc'?'كل مملكة فيها يد تريكس ويد كومبلكس، يعني '+s.kingdoms*2+' أيدي.':'كل مملكة يد كومبلكس وحدة، يعني '+s.kingdoms+' أيدي.'}</p>
   <div style="margin-top:16px"><button class="main" data-act="start">يلا نلعب 🃏</button></div></div>`+credit();
 }
@@ -245,7 +277,7 @@ function finalCard(t){
   const max=Math.max(...t),min=Math.min(...t);
   const pick=v=>ents().map((e,i)=>({e,i})).filter(x=>t[x.i]===v);
   const W=pick(max),L=pick(min);
-  const who=(arr,emo,cls,lab,v)=>`<div class="who ${cls}"><div class="emo">${emo}</div>${arr.map(x=>`<b style="--pc:${col(x.i)}">${esc(x.e)}</b>`).join('')}<small>${lab}</small><span>${v}</span></div>`;
+  const who=(arr,emo,cls,lab,v)=>`<div class="who ${cls}"><div class="emo">${emo}</div>${cls==='lose'?'<span class="sn">سنبل!</span>':''}${arr.map(x=>`<b style="--pc:${col(x.i)}">${esc(x.e)}</b>`).join('')}<small>${lab}</small><span>${v}</span></div>`;
   let conf='';
   if(ui.party){const cs=['#e0313b','#1f6fe5','#f08c00','#8b3fd9','#13945f','#ffc53d'];for(let k=0;k<40;k++)conf+=`<i class="cf" style="left:${Math.random()*100}%;background:${cs[k%6]};animation-delay:${(Math.random()*.9).toFixed(2)}s"></i>`}
   if(max===min)return `<div class="final">${conf}<h2>خلصت اللعبة: تعادل كامل!</h2></div>`;
@@ -255,14 +287,22 @@ function finalCard(t){
 function renderGame(){
   const t=totals(),n=N(),done=S.hands.length,P=plan(),over=done>=P;
   const max=Math.max(...t),min=Math.min(...t),lastH=S.hands[done-1];
-  const kind=ui.tab||expectedKind();
-  const kNow=Math.min(S.kingdoms,Math.floor(done/(S.type==='tc'?2:1))+1);
+  const ed=D.edit!=null&&S.hands[D.edit]?D.edit:null;
+  const kind=ed!=null?S.hands[ed].k:(ui.tab||expectedKind());
+  const kIdx=Math.floor(done/per()),kNow=Math.min(S.kingdoms,kIdx+1);
   let h=head(TYPES[S.type].name+' · '+(S.mode==='team'?'شراكة':'فردي'));
   if(over)h+=finalCard(t);
   h+=`<div class="prog"><span>${over?'خلصت الممالك 🎉':'المملكة '+kNow+' من '+S.kingdoms+' · اليد '+(done+1)+' من '+P}</span><span class="dots">${Array.from({length:P},(_,i)=>`<i class="${i<done?'d':''}"></i>`).join('')}</span></div>`;
+  if(!over){
+    const o=ownerOf(kIdx),inK=S.hands.slice(kIdx*per()).map(x=>x.k);
+    const left=S.type==='tc'?['cx','tx'].filter(x=>!inK.includes(x)).map(x=>x==='cx'?'كومبلكس':'تريكس').join(' و'):'كومبلكس';
+    const nx=kIdx+1<S.kingdoms?esc(ents()[ownerOf(kIdx+1)]):'';
+    h+=`<div class="own" style="--pc:${col(o)}"><span class="oc">🎴</span><div>صاحب المملكة: <b>${esc(ents()[o])}</b><small>باقي عنده: ${left}${nx?' · المملكة الجاية لـ'+nx:' · هاي آخر مملكة'}</small></div></div>`;
+  }
   h+=`<div class="board" style="--n:${n}">${ents().map((e,i)=>{const lead=done&&t[i]===max&&max!==min,low=over&&t[i]===min&&max!==min;return `<div class="sc ${lead?'lead':''} ${ui.bump?'bump':''}" style="--pc:${col(i)}"><div class="nm">${esc(e)}</div>${lead?'<span class="crown">👑</span>':low?'<span class="crown">🫏</span>':''}<div class="tot ${t[i]<0?'neg':''}">${t[i]}</div><div class="last">${lastH?'آخر يد '+sg(lastH.d[i]):'&nbsp;'}</div></div>`}).join('')}</div>`;
-  h+=`<div class="panel"><h2>${over?'يد زيادة':'سجّل اليد '+(done+1)}</h2>`;
-  if(S.type==='tc')h+=`<div class="tabs"><button data-act="tab" data-v="cx" class="${kind==='cx'?'on':''}">كومبلكس</button><button data-act="tab" data-v="tx" class="${kind==='tx'?'on':''}">تريكس</button></div>`;
+  h+=`<div class="panel" id="entry"><h2>${ed!=null?'تعديل اليد '+(ed+1):over?'يد زيادة':'سجّل اليد '+(done+1)}</h2>`;
+  if(ed!=null)h+=`<div class="editing"><span>✏️ عم تعدّل يد ${kind==='cx'?'كومبلكس':'تريكس'} رقم ${ed+1}</span><button data-act="cancel">إلغاء</button></div>`;
+  else if(S.type==='tc')h+=`<div class="tabs"><button data-act="tab" data-v="cx" class="${kind==='cx'?'on':''}">كومبلكس</button><button data-act="tab" data-v="tx" class="${kind==='tx'?'on':''}">تريكس</button></div>`;
   let calc;
   if(kind==='cx'){
     const d=D.cx;calc=cxCalc();
@@ -280,10 +320,10 @@ function renderGame(){
   }
   h+=`<div class="prev" style="--n:${n}">${ents().map((e,i)=>`<div style="--pc:${col(i)}"><small>${esc(e)}</small><b class="${calc.r[i]<0?'neg':calc.r[i]>0?'pos':''}">${sg(calc.r[i])}</b></div>`).join('')}</div>`;
   if(calc.w.length)h+=`<p class="warn">ناقص: ${calc.w.join(' · ')}</p>`;
-  h+=`<button class="main" data-act="save" data-k="${kind}" ${calc.w.length?'disabled':''}>احفظ اليد ✓</button></div>`;
+  h+=`<button class="main" data-act="save" data-k="${kind}" ${calc.w.length?'disabled':''}>${ed!=null?'احفظ التعديل ✓':'احفظ اليد ✓'}</button></div>`;
   if(done){
     h+=`<div class="panel"><h2>سجل الأيدي</h2><div class="scroll"><table><thead><tr><th>#</th><th>اليد</th>${ents().map((e,i)=>`<th class="p" style="--pc:${col(i)}">${esc(e)}</th>`).join('')}<th></th></tr></thead><tbody>`;
-    h+=S.hands.map((x,i)=>`<tr><td>${i+1}</td><td>${x.k==='cx'?'كومبلكس':'تريكس'}</td>${x.d.map(v=>`<td class="n ${v<0?'neg':v>0?'pos':''}">${sg(v)}</td>`).join('')}<td><button data-act="del" data-i="${i}" class="${ui.confirm==='del'+i?'on':''}">${ui.confirm==='del'+i?'متأكد؟':'احذف'}</button></td></tr>`).reverse().join('');
+    h+=S.hands.map((x,i)=>`<tr class="${ed===i?'hl':''}"><td>${i+1}</td><td>${x.k==='cx'?'كومبلكس':'تريكس'}<small class="ow">مملكة ${esc(ents()[ownerOf(Math.floor(i/per()))])}</small></td>${x.d.map(v=>`<td class="n ${v<0?'neg':v>0?'pos':''}">${sg(v)}</td>`).join('')}<td>${x.in?`<button data-act="edit" data-i="${i}">عدّل</button> `:''}<button data-act="del" data-i="${i}" class="${ui.confirm==='del'+i?'on':''}">${ui.confirm==='del'+i?'متأكد؟':'احذف'}</button></td></tr>`).reverse().join('');
     h+=`<tr><th></th><th>المجموع</th>${t.map(v=>`<td class="n ${v<0?'neg':''}" style="font-size:17px">${v}</td>`).join('')}<th></th></tr></tbody></table></div></div>`;
   }
   h+=`<div class="foot"><button class="ghost" data-act="reset">${ui.confirm==='reset'?'متأكد؟ رح تنمسح اللعبة':'لعبة جديدة'}</button>${done?`<button class="ghost" data-act="rematch">${ui.confirm==='rematch'?'متأكد؟':'نفس اللاعبين من الصفر'}</button>`:''}</div>`;
@@ -306,14 +346,20 @@ app.addEventListener('click',ev=>{
   const b=ev.target.closest('button[data-act]');if(!b)return;
   const a=b.dataset.act,e=+b.dataset.e,v=b.dataset.v;
   if(a!=='del'&&a!=='reset'&&a!=='rematch')ui.confirm=null;
+  if(a!=='save'&&a!=='snd'&&!(a==='del'&&ui.confirm==='del'+b.dataset.i))sfx('tap');
   switch(a){
-    case 'mode':setup.mode=v;break;
+    case 'snd':SND=!SND;try{localStorage.setItem(KEY+'-snd',SND?'1':'0')}catch(x){}if(SND)sfx('save');break;
+    case 'mode':setup.mode=v;setup.owner=0;break;
+    case 'own':setup.owner=e;break;
+    case 'edit':{const i=+b.dataset.i,x=S.hands[i];if(!x||!x.in)break;newDraft();D[x.k]=clone(x.in);D.edit=i;ui.tab=null;
+      requestAnimationFrame(()=>{const el=document.getElementById('entry');el&&el.scrollIntoView({behavior:'smooth',block:'start'})});break;}
+    case 'cancel':newDraft();break;
     case 'type':setup.type=v;break;
     case 'kd':setup.kingdoms=+v;break;
     case 'start':{
       const names=setup.names.map((x,i)=>x.trim()||'لاعب '+(i+1));
       const teams=setup.teams.map((x,i)=>x.trim()||(i?'لهم':'لنا'));
-      S={mode:setup.mode,type:setup.type,kingdoms:setup.kingdoms,names,teams,hands:[]};
+      S={mode:setup.mode,type:setup.type,kingdoms:setup.kingdoms,owner:setup.owner||0,names,teams,hands:[]};
       newDraft();ui.tab=null;persist();window.scrollTo(0,0);break;}
     case 'tab':ui.tab=v;break;
     case 'king':D.cx.king.t=D.cx.king.t===e?-1:e;break;
@@ -325,12 +371,17 @@ app.addEventListener('click',ev=>{
     case 'txclr':D.tx.order=[];break;
     case 'save':{
       const k=b.dataset.k,c=k==='cx'?cxCalc():txCalc();if(c.w.length)return;
-      S.hands.push({k,d:c.r});ui.tab=null;newDraft();persist();
-      ui.bump=true;ui.toast='انحفظت اليد ✓';
-      if(S.hands.length===plan()){ui.party=true;ui.toast=null}
+      const rec={k,d:c.r,in:clone(D[k])};
+      if(D.edit!=null&&S.hands[D.edit]){S.hands[D.edit]=rec;ui.toast='انعدّلت اليد ✏️';sfx('save')}
+      else{
+        const was=S.hands.length;S.hands.push(rec);ui.toast='انحفظت اليد ✓';
+        if(was<plan()&&S.hands.length===plan()){ui.party=true;ui.toast=null;sfx('win');setTimeout(()=>sfx('donkey'),1300)}
+        else{sfx('save');const nk=S.hands.length%per()===0&&S.hands.length<plan();if(nk)ui.toast='انحفظت ✓ · المملكة صارت لـ'+esc(ents()[ownerOf(S.hands.length/per())])}
+      }
+      ui.tab=null;newDraft();persist();ui.bump=true;
       window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});break;}
-    case 'del':{const i=+b.dataset.i;if(ui.confirm==='del'+i){S.hands.splice(i,1);ui.confirm=null;persist()}else ui.confirm='del'+i;break;}
-    case 'reset':if(ui.confirm==='reset'){freshSetup();Object.assign(setup,{mode:S.mode,type:S.type,kingdoms:S.kingdoms,names:S.names.slice(),teams:S.teams.slice()});S=null;ui.confirm=null;try{localStorage.removeItem(KEY)}catch(x){}}else ui.confirm='reset';break;
+    case 'del':{const i=+b.dataset.i;if(ui.confirm==='del'+i){S.hands.splice(i,1);ui.confirm=null;if(D.edit!=null)newDraft();persist();sfx('oops')}else ui.confirm='del'+i;break;}
+    case 'reset':if(ui.confirm==='reset'){freshSetup();Object.assign(setup,{mode:S.mode,type:S.type,kingdoms:S.kingdoms,owner:S.owner||0,names:S.names.slice(),teams:S.teams.slice()});S=null;ui.confirm=null;try{localStorage.removeItem(KEY)}catch(x){}}else ui.confirm='reset';break;
     case 'rematch':if(ui.confirm==='rematch'){S.hands=[];newDraft();ui.confirm=null;ui.tab=null;persist()}else ui.confirm='rematch';break;
   }
   render();
