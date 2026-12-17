@@ -256,7 +256,7 @@ function renderSetup(){
   <label class="f">نوع اللعب</label>
   <div class="seg">${Object.entries(TYPES).map(([k,t])=>`<button data-act="type" data-v="${k}" class="${s.type===k?'on':''}">${t.name}<small>${t.sub}</small></button>`).join('')}</div>
   <label class="f">عدد الممالك</label>
-  <div class="seg">${[1,2,4].map(k=>`<button data-act="kd" data-v="${k}" class="${s.kingdoms===k?'on':''}">${k}${k===4?' (كاملة)':''}</button>`).join('')}</div>
+  <div class="seg">${[1,2,4,8].map(k=>`<button data-act="kd" data-v="${k}" class="${s.kingdoms===k?'on':''}">${k}${k===4?'<small>مملكة لكل لاعب</small>':k===8?'<small>مملكتين لكل لاعب</small>':''}</button>`).join('')}</div>
   <label class="f">${team?'اسم الفريقين':'أسماء اللاعبين (بترتيب الدور)'}</label>
   <div class="names">${nm}</div>
   <label class="f">${team?'أي فريق بيبدأ أول مملكة؟':'مين بيبدأ أول مملكة؟'} <small style="font-weight:400;color:var(--mute)">(اللي معه سبعة الكبة ♥)</small></label>
@@ -349,7 +349,7 @@ app.addEventListener('click',ev=>{
   if(a!=='save'&&a!=='snd'&&!(a==='del'&&ui.confirm==='del'+b.dataset.i))sfx('tap');
   switch(a){
     case 'snd':SND=!SND;try{localStorage.setItem(KEY+'-snd',SND?'1':'0')}catch(x){}if(SND)sfx('save');break;
-    case 'mode':setup.mode=v;setup.owner=0;break;
+    case 'mode':setup.mode=v;setup.owner=0;setup.kingdoms=v==='team'?8:4;break;
     case 'own':setup.owner=e;break;
     case 'edit':{const i=+b.dataset.i,x=S.hands[i];if(!x||!x.in)break;newDraft();D[x.k]=clone(x.in);D.edit=i;ui.tab=null;
       requestAnimationFrame(()=>{const el=document.getElementById('entry');el&&el.scrollIntoView({behavior:'smooth',block:'start'})});break;}
