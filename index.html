@@ -9,7 +9,7 @@
 </head>
 <body>
 <title>حاسبة التريكس</title>
-<meta name="claude:search" content="حاسبة نقاط ملونة للعبة الورق تريكس (Trix / Trex) بنوعيها: تريكس كومبلكس والسيسي (Complex CC). تختار لعب فردي لأربعة لاعبين أو شراكة بين فريقين، وتدخل كل يد: ملك الكبة والبنات والدبل والديناري واللطوش (تتوزع تلقائيًا) أو ترتيب التريكس، وتعدّل أي يد قديمة. بتبين مين صاحب المملكة، وفيها أصوات واهتزاز. لكل لاعب لون، وبآخر اللعبة يطلع تاج كبير للفايز وحمار للخسران.">
+<meta name="claude:search" content="حاسبة نقاط ملونة للعبة الورق تريكس (Trix / Trex) بنوعيها: تريكس كومبلكس والسيسي (Complex CC). تختار لعب فردي لأربعة لاعبين أو شراكة بين فريقين، وتدخل كل يد: شيخ الكبة والبنات والدبل والديناري واللطوش (تتوزع تلقائيًا) أو ترتيب التريكس، وتعدّل أي يد قديمة. بتبين مين صاحب المملكة، وفيها أصوات واهتزاز. لكل لاعب لون، وبآخر اللعبة يطلع تاج كبير للفايز وحمار للخسران.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lalezar&family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
@@ -72,7 +72,10 @@ input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--chip)
 .suit.r{background:var(--red)}
 .chips{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:6px}
 .chips button{padding:6px 4px;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-bottom:4px solid var(--pc)}
-.dbl{margin-top:6px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.lbl{font-size:13px;font-weight:700;color:var(--mute);margin:2px 0 5px}
+.dbl .lbl{margin:0}
+.chips+.lbl{margin-top:10px}
+.dbl{margin-top:0;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .dbl span{font-size:14px;color:var(--mute)}
 .dbl button{min-height:36px;padding:4px 12px;font-size:14px;border-radius:99px}
 .dbl button.on{background:var(--pc,#1d1b22)}
@@ -225,11 +228,12 @@ function setCount(key,i,val){
 
 function cxCalc(){
   const d=D.cx,r=Array(N()).fill(0);
-  const card=(c,v)=>{if(c.t<0)return;if(c.d>=0){r[c.t]-=2*v;if(c.d!==c.t)r[c.d]+=v}else r[c.t]-=v};
+  const team=S.mode==='team';
+  const card=(c,v)=>{if(c.t<0)return;if(c.d<0){r[c.t]-=v;return}r[c.t]-=2*v;if(c.d!==c.t)r[c.d]+=v;else if(team)r[1-c.d]+=v};
   card(d.king,75);d.q.forEach(c=>card(c,25));
   d.dia.forEach((x,i)=>r[i]-=10*x);d.lt.forEach((x,i)=>r[i]-=15*x);
   const sd=d.dia.reduce((a,b)=>a+b,0),sl=d.lt.reduce((a,b)=>a+b,0),w=[];
-  if(d.king.t<0)w.push('مين أكل ملك الكبة؟');
+  if(d.king.t<0)w.push('مين أكل شيخ الكبة؟');
   const mq=d.q.filter(c=>c.t<0).length;if(mq)w.push('باقي '+mq+' بنات');
   if(sd!==13)w.push('الديناري '+sd+' من 13');
   if(sl!==13)w.push('اللطوش '+sl+' من 13');
@@ -265,8 +269,8 @@ function renderSetup(){
   <div style="margin-top:16px"><button class="main" data-act="start">يلا نلعب 🃏</button></div></div>`+credit();
 }
 
-function chips(sel,act,extra){return `<div class="chips" style="--n:${N()}">${ents().map((e,i)=>`<button style="--pc:${col(i)}" data-act="${act}" ${extra} data-e="${i}" class="${sel===i?'on':''}">${esc(e)}</button>`).join('')}</div>`}
-function dbl(c,ref){return `<div class="dbl"><span>دبل:</span><button data-act="dbl" data-r="${ref}" data-e="-1" class="${c.d<0?'on':''}">لا</button>${ents().map((e,i)=>`<button style="--pc:${col(i)}" data-act="dbl" data-r="${ref}" data-e="${i}" class="${c.d===i?'on':''}">${esc(e)}</button>`).join('')}</div>`}
+function chips(sel,act,extra){return `<div class="lbl">مين أكلها؟</div><div class="chips" style="--n:${N()}">${ents().map((e,i)=>`<button style="--pc:${col(i)}" data-act="${act}" ${extra} data-e="${i}" class="${sel===i?'on':''}">${esc(e)}</button>`).join('')}</div>`}
+function dbl(c,ref){return `<div class="lbl">مين دبّلها؟</div><div class="dbl"><button data-act="dbl" data-r="${ref}" data-e="-1" class="${c.d<0?'on':''}">ولا حدا</button>${ents().map((e,i)=>`<button style="--pc:${col(i)}" data-act="dbl" data-r="${ref}" data-e="${i}" class="${c.d===i?'on':''}">${esc(e)}</button>`).join('')}</div>`}
 function stepper(key,label,each){
   const arr=D.cx[key],sum=arr.reduce((a,b)=>a+b,0),left=13-sum,au=D.cx.auto[key];
   return `<div class="row"><div class="rh"><span>${label} <small>${each} لكل وحدة</small></span><span class="left ${left===0?'ok':''}">${left===0?'✓ 13 كاملة':left>0?'باقي '+left:'زيادة '+(-left)}</span></div>
@@ -306,7 +310,7 @@ function renderGame(){
   let calc;
   if(kind==='cx'){
     const d=D.cx;calc=cxCalc();
-    h+=`<div class="row"><div class="rh"><span><span class="suit r">♥</span>ملك الكبة</span><small>−75 · مدبّل −150 و+75 للمدبّل</small></div>${chips(d.king.t,'king','')}${dbl(d.king,'k')}</div>`;
+    h+=`<div class="row"><div class="rh"><span><span class="suit r">♥</span>شيخ الكبة</span><small>−75 · مدبّل −150 و+75</small></div>${chips(d.king.t,'king','')}${dbl(d.king,'k')}</div>`;
     h+=QUEENS.map((q,qi)=>`<div class="row"><div class="rh"><span><span class="suit ${q[2]?'r':''}">${q[0]}</span>${q[1]}</span><small>−25 · مدبّلة −50 و+25</small></div>${chips(d.q[qi].t,'queen','data-q="'+qi+'"')}${dbl(d.q[qi],qi)}</div>`).join('');
     h+=stepper('dia','<span class="suit r">♦</span>الديناري','−10');
     h+=stepper('lt','<span class="suit">✋</span>اللطوش','−15');
@@ -327,7 +331,7 @@ function renderGame(){
     h+=`<tr><th></th><th>المجموع</th>${t.map(v=>`<td class="n ${v<0?'neg':''}" style="font-size:17px">${v}</td>`).join('')}<th></th></tr></tbody></table></div></div>`;
   }
   h+=`<div class="foot"><button class="ghost" data-act="reset">${ui.confirm==='reset'?'متأكد؟ رح تنمسح اللعبة':'لعبة جديدة'}</button>${done?`<button class="ghost" data-act="rematch">${ui.confirm==='rematch'?'متأكد؟':'نفس اللاعبين من الصفر'}</button>`:''}</div>`;
-  h+=`<p class="note" style="color:#e3f5ec">الدبل: اللي بياكل الورقة المدبّلة بخسر الضعف، واللي دبّلها بياخذ قيمتها الأصلية إلا إذا أكلها هو${S.mode==='team'?' أو فريقه':''}.</p>`;
+  h+=`<p class="note" style="color:#e3f5ec">الدبل: اللي بياكل الورقة المدبّلة بخسر الضعف. ${S.mode==='team'?'إذا أكلها الخصم، الموجب (+75 للشيخ، +25 للبنت) بيروح للفريق اللي دبّلها. وإذا أكلها اللي دبّلها أو شريكه، الموجب بيروح للخصم.':'واللي دبّلها بياخذ قيمتها الأصلية موجب، إلا إذا أكلها هو.'}</p>`;
   h+=credit();
   if(ui.toast)h+=`<div class="toast">${ui.toast}</div>`;
   app.innerHTML=h;
