@@ -55,7 +55,13 @@ input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--chip)
 .sc .nm{background:var(--pc);color:#fff;font-weight:700;padding:6px 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sc .tot{font-family:Lalezar,sans-serif;font-size:clamp(30px,8vw,46px);line-height:1.15;direction:ltr;padding-top:6px}
 .sc .last{font-size:13px;color:var(--mute);direction:ltr;padding-bottom:8px}
-.sc.lead{box-shadow:0 8px 0 #0003,0 0 0 4px var(--gold)}
+.sc.lead{background:#e2f7ea;box-shadow:0 8px 0 #0003,0 0 0 4px #17a35f}
+.sc.lead .nm{background:#17a35f}
+.sc.lead .tot,.sc.lead .tot.neg{color:#0f8a4e}
+.sc.low{background:#fde6e8;box-shadow:0 8px 0 #0003,0 0 0 4px #e0313b}
+.sc.low .nm{background:#e0313b}
+.sc.low .tot{color:#c8202b}
+.sc:not(.lead):not(.low) .tot.neg{color:var(--ink)}
 .sc .crown{position:absolute;top:4px;inset-inline-end:3px;font-size:18px}
 .sc .nm{padding-inline:22px}
 @media(prefers-reduced-motion:no-preference){.bump .tot{animation:bump .6s}}
@@ -173,7 +179,7 @@ const app=document.getElementById('app');
 }
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const sg=v=>v>0?'+'+v:String(v);
-const C4=['#e0313b','#1f6fe5','#f08c00','#8b3fd9'],C2=['#e0313b','#1f6fe5'];
+const C4=['#1f6fe5','#f08c00','#8b3fd9','#0f9fb5'],C2=['#1f6fe5','#f08c00'];
 const TYPES={tc:{name:'تريكس كومبلكس',sub:'تريكس + كومبلكس بكل مملكة'},sisi:{name:'سيسي',sub:'كومبلكس بس، بدون تريكس'}};
 const QUEENS=[['♠','بنت البستوني',0],['♥','بنت الكبة',1],['♦','بنت الديناري',1],['♣','بنت السنك',0]];
 const TP=[200,150,100,50];
@@ -303,7 +309,7 @@ function renderGame(){
     const nx=kIdx+1<S.kingdoms?esc(ents()[ownerOf(kIdx+1)]):'';
     h+=`<div class="own" style="--pc:${col(o)}"><span class="oc">🎴</span><div>صاحب المملكة: <b>${esc(ents()[o])}</b><small>باقي عنده: ${left}${nx?' · المملكة الجاية لـ'+nx:' · هاي آخر مملكة'}</small></div></div>`;
   }
-  h+=`<div class="board" style="--n:${n}">${ents().map((e,i)=>{const lead=done&&t[i]===max&&max!==min,low=over&&t[i]===min&&max!==min;return `<div class="sc ${lead?'lead':''} ${ui.bump?'bump':''}" style="--pc:${col(i)}"><div class="nm">${esc(e)}</div>${lead?'<span class="crown">👑</span>':low?'<span class="crown">🫏</span>':''}<div class="tot ${t[i]<0?'neg':''}">${t[i]}</div><div class="last">${lastH?'آخر يد '+sg(lastH.d[i]):'&nbsp;'}</div></div>`}).join('')}</div>`;
+  h+=`<div class="board" style="--n:${n}">${ents().map((e,i)=>{const lead=done&&t[i]===max&&max!==min,low=done&&t[i]===min&&max!==min;return `<div class="sc ${lead?'lead':''} ${low?'low':''} ${ui.bump?'bump':''}" style="--pc:${col(i)}"><div class="nm">${esc(e)}</div>${lead?'<span class="crown">👑</span>':low&&over?'<span class="crown">🫏</span>':''}<div class="tot ${t[i]<0?'neg':''}">${t[i]}</div><div class="last">${lastH?'آخر يد '+sg(lastH.d[i]):'&nbsp;'}</div></div>`}).join('')}</div>`;
   h+=`<div class="panel" id="entry"><h2>${ed!=null?'تعديل اليد '+(ed+1):over?'يد زيادة':'سجّل اليد '+(done+1)}</h2>`;
   if(ed!=null)h+=`<div class="editing"><span>✏️ عم تعدّل يد ${kind==='cx'?'كومبلكس':'تريكس'} رقم ${ed+1}</span><button data-act="cancel">إلغاء</button></div>`;
   else if(S.type==='tc')h+=`<div class="tabs"><button data-act="tab" data-v="cx" class="${kind==='cx'?'on':''}">كومبلكس</button><button data-act="tab" data-v="tx" class="${kind==='tx'?'on':''}">تريكس</button></div>`;
