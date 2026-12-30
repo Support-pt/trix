@@ -189,6 +189,9 @@ const ents=()=>S.mode==='team'?S.teams:S.names;
 const N=()=>ents().length;
 const col=i=>(S&&S.mode==='team'?C2:C4)[i];
 const plan=()=>S.kingdoms*(S.type==='tc'?2:1);
+const LIMIT=-2000;
+const bustOf=t=>S.mode==='team'&&t.some(v=>v<=LIMIT);
+const isOver=()=>S.hands.length>=plan()||bustOf(totals());
 const totals=()=>{const t=Array(N()).fill(0);S.hands.forEach(h=>h.d.forEach((v,i)=>t[i]+=v));return t};
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function newDraft(){const n=N();D={cx:{king:{t:-1,d:-1},q:QUEENS.map(()=>({t:-1,d:-1})),dia:Array(n).fill(0),lt:Array(n).fill(0),touch:{dia:[],lt:[]},auto:{dia:-1,lt:-1}},tx:{order:[]}}}
@@ -295,14 +298,14 @@ function finalCard(t){
 }
 
 function renderGame(){
-  const t=totals(),n=N(),done=S.hands.length,P=plan(),over=done>=P;
+  const t=totals(),n=N(),done=S.hands.length,P=plan(),bust=bustOf(t),over=done>=P||bust;
   const max=Math.max(...t),min=Math.min(...t),lastH=S.hands[done-1];
   const ed=D.edit!=null&&S.hands[D.edit]?D.edit:null;
   const kind=ed!=null?S.hands[ed].k:(ui.tab||expectedKind());
   const kIdx=Math.floor(done/per()),kNow=Math.min(S.kingdoms,kIdx+1);
   let h=head(TYPES[S.type].name+' · '+(S.mode==='team'?'شراكة':'فردي'));
   if(over)h+=finalCard(t);
-  h+=`<div class="prog"><span>${over?'خلصت الممالك 🎉':'المملكة '+kNow+' من '+S.kingdoms+' · اليد '+(done+1)+' من '+P}</span><span class="dots">${Array.from({length:P},(_,i)=>`<i class="${i<done?'d':''}"></i>`).join('')}</span></div>`;
+  h+=`<div class="prog"><span>${bust?'وصل '+esc(ents()[t.indexOf(Math.min(...t))])+' '+Math.min(...t)+' وانتهت اللعبة 🫏':over?'خلصت الممالك 🎉':'المملكة '+kNow+' من '+S.kingdoms+' · اليد '+(done+1)+' من '+P}</span><span class="dots">${Array.from({length:P},(_,i)=>`<i class="${i<done?'d':''}"></i>`).join('')}</span></div>`;
   if(!over){
     const o=ownerOf(kIdx),inK=S.hands.slice(kIdx*per()).map(x=>x.k);
     const left=S.type==='tc'?['cx','tx'].filter(x=>!inK.includes(x)).map(x=>x==='cx'?'كومبلكس':'تريكس').join(' و'):'كومبلكس';
@@ -310,6 +313,7 @@ function renderGame(){
     h+=`<div class="own" style="--pc:${col(o)}"><span class="oc">🎴</span><div>صاحب المملكة: <b>${esc(ents()[o])}</b><small>باقي عنده: ${left}${nx?' · المملكة الجاية لـ'+nx:' · هاي آخر مملكة'}</small></div></div>`;
   }
   h+=`<div class="board" style="--n:${n}">${ents().map((e,i)=>{const lead=done&&t[i]===max&&max!==min,low=done&&t[i]===min&&max!==min;return `<div class="sc ${lead?'lead':''} ${low?'low':''} ${ui.bump?'bump':''}" style="--pc:${col(i)}"><div class="nm">${esc(e)}</div>${lead?'<span class="crown">👑</span>':low&&over?'<span class="crown">🫏</span>':''}<div class="tot ${t[i]<0?'neg':''}">${t[i]}</div><div class="last">${lastH?'آخر يد '+sg(lastH.d[i]):'&nbsp;'}</div></div>`}).join('')}</div>`;
+  if(!bust||ed!=null){
   h+=`<div class="panel" id="entry"><h2>${ed!=null?'تعديل اليد '+(ed+1):over?'يد زيادة':'سجّل اليد '+(done+1)}</h2>`;
   if(ed!=null)h+=`<div class="editing"><span>✏️ عم تعدّل يد ${kind==='cx'?'كومبلكس':'تريكس'} رقم ${ed+1}</span><button data-act="cancel">إلغاء</button></div>`;
   else if(S.type==='tc')h+=`<div class="tabs"><button data-act="tab" data-v="cx" class="${kind==='cx'?'on':''}">كومبلكس</button><button data-act="tab" data-v="tx" class="${kind==='tx'?'on':''}">تريكس</button></div>`;
@@ -331,6 +335,7 @@ function renderGame(){
   h+=`<div class="prev" style="--n:${n}">${ents().map((e,i)=>`<div style="--pc:${col(i)}"><small>${esc(e)}</small><b class="${calc.r[i]<0?'neg':calc.r[i]>0?'pos':''}">${sg(calc.r[i])}</b></div>`).join('')}</div>`;
   if(calc.w.length)h+=`<p class="warn">ناقص: ${calc.w.join(' · ')}</p>`;
   h+=`<button class="main" data-act="save" data-k="${kind}" ${calc.w.length?'disabled':''}>${ed!=null?'احفظ التعديل ✓':'احفظ اليد ✓'}</button></div>`;
+  }
   if(done){
     h+=`<div class="panel"><h2>سجل الأيدي</h2><div class="scroll"><table><thead><tr><th>#</th><th>اليد</th>${ents().map((e,i)=>`<th class="p" style="--pc:${col(i)}">${esc(e)}</th>`).join('')}<th></th></tr></thead><tbody>`;
     h+=S.hands.map((x,i)=>`<tr class="${ed===i?'hl':''}"><td>${i+1}</td><td>${x.k==='cx'?'كومبلكس':'تريكس'}<small class="ow">مملكة ${esc(ents()[ownerOf(Math.floor(i/per()))])}</small></td>${x.d.map(v=>`<td class="n ${v<0?'neg':v>0?'pos':''}">${sg(v)}</td>`).join('')}<td>${x.in?`<button data-act="edit" data-i="${i}">عدّل</button> `:''}<button data-act="del" data-i="${i}" class="${ui.confirm==='del'+i?'on':''}">${ui.confirm==='del'+i?'متأكد؟':'احذف'}</button></td></tr>`).reverse().join('');
@@ -384,8 +389,8 @@ app.addEventListener('click',ev=>{
       const rec={k,d:c.r,in:clone(D[k])};
       if(D.edit!=null&&S.hands[D.edit]){S.hands[D.edit]=rec;ui.toast='انعدّلت اليد ✏️';sfx('save')}
       else{
-        const was=S.hands.length;S.hands.push(rec);ui.toast='انحفظت اليد ✓';
-        if(was<plan()&&S.hands.length===plan()){ui.party=true;ui.toast=null;sfx('win');setTimeout(()=>sfx('donkey'),1300)}
+        const was=S.hands.length,wasOver=isOver();S.hands.push(rec);ui.toast='انحفظت اليد ✓';
+        if(!wasOver&&isOver()){ui.party=true;ui.toast=null;sfx('win');setTimeout(()=>sfx('donkey'),1300)}
         else{sfx('save');const nk=S.hands.length%per()===0&&S.hands.length<plan();if(nk)ui.toast='انحفظت ✓ · المملكة صارت لـ'+esc(ents()[ownerOf(S.hands.length/per())])}
       }
       ui.tab=null;newDraft();persist();ui.bump=true;
